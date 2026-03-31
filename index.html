@@ -1,0 +1,601 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Назад в будущее! — Игра-телепорт</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --bg2: #121933;
+      --card: rgba(255,255,255,0.08);
+      --stroke: rgba(255,255,255,0.12);
+      --text: #eef3ff;
+      --muted: #b9c3e3;
+      --accent: #7c9cff;
+      --accent2: #68e1fd;
+      --good: #42d392;
+      --bad: #ff7b7b;
+      --gold: #ffd76d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(1200px 700px at 100% -10%, rgba(124,156,255,.18), transparent 60%),
+        radial-gradient(900px 500px at -10% 110%, rgba(104,225,253,.15), transparent 60%),
+        linear-gradient(180deg, var(--bg), var(--bg2));
+      min-height: 100vh;
+    }
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+    .hero {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: start;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(30px, 5vw, 52px);
+      line-height: 1.05;
+    }
+    .subtitle {
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0;
+      font-size: 17px;
+      line-height: 1.55;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--stroke);
+      border-radius: 24px;
+      box-shadow: 0 10px 35px rgba(0,0,0,.22);
+      backdrop-filter: blur(10px);
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 20px 0;
+    }
+    .stat {
+      padding: 16px;
+      min-width: 0;
+    }
+    .stat .label {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .stat .value {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .meter {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      overflow: hidden;
+    }
+    .meter > span {
+      display: block;
+      height: 100%;
+      width: 50%;
+      border-radius: 999px;
+      transition: width .35s ease;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+    }
+    .screen {
+      padding: 26px;
+    }
+    .eyebrow {
+      color: var(--gold);
+      text-transform: uppercase;
+      font-size: 12px;
+      letter-spacing: .14em;
+      margin-bottom: 10px;
+      font-weight: 700;
+    }
+    .screen h2 {
+      margin: 0 0 12px;
+      font-size: clamp(24px, 4vw, 38px);
+      line-height: 1.15;
+    }
+    .screen p {
+      color: var(--text);
+      opacity: .96;
+      line-height: 1.7;
+      margin: 0 0 14px;
+      font-size: 17px;
+    }
+    .muted { color: var(--muted); }
+    .choices {
+      display: grid;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      cursor: pointer;
+      border-radius: 18px;
+      padding: 16px 18px;
+      font: inherit;
+      color: var(--text);
+      background: linear-gradient(180deg, rgba(124,156,255,.25), rgba(124,156,255,.12));
+      border: 1px solid rgba(124,156,255,.35);
+      text-align: left;
+      transition: transform .14s ease, box-shadow .14s ease, background .14s ease;
+      box-shadow: 0 8px 24px rgba(0,0,0,.16);
+    }
+    button:hover { transform: translateY(-1px); }
+    button.secondary {
+      background: rgba(255,255,255,.06);
+      border-color: rgba(255,255,255,.12);
+    }
+    button.good {
+      background: linear-gradient(180deg, rgba(66,211,146,.22), rgba(66,211,146,.1));
+      border-color: rgba(66,211,146,.3);
+    }
+    button.bad {
+      background: linear-gradient(180deg, rgba(255,123,123,.22), rgba(255,123,123,.1));
+      border-color: rgba(255,123,123,.3);
+    }
+    .result {
+      margin-top: 18px;
+      padding: 18px;
+      border-radius: 18px;
+      background: rgba(255,255,255,.06);
+      border: 1px solid var(--stroke);
+    }
+    .delta {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+    }
+    .pill {
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .pill.good { background: rgba(66,211,146,.15); color: #99f0c4; }
+    .pill.bad { background: rgba(255,123,123,.15); color: #ffb0b0; }
+    .footer-note {
+      margin-top: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .year-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .tag {
+      display: inline-block;
+      font-size: 13px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.08);
+      color: var(--muted);
+      margin-bottom: 12px;
+    }
+    .small { font-size: 14px; }
+    a.link {
+      color: #c7d7ff;
+    }
+    @media (max-width: 720px) {
+      .stats { grid-template-columns: 1fr; }
+      .screen { padding: 18px; }
+      .wrap { padding: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>Назад в будущее!</h1>
+        <p class="subtitle">Интерактивная игра-телепорт про карьеру, деньги и решения, которые хочется переиграть. Два ресурса, два телепорта и восемь лет, которые можно прожить заново.</p>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="card stat">
+        <div class="label">Карьера</div>
+        <div class="value" id="careerValue">0</div>
+        <div class="meter"><span id="careerBar"></span></div>
+      </div>
+      <div class="card stat">
+        <div class="label">Деньги</div>
+        <div class="value" id="moneyValue">0</div>
+        <div class="meter"><span id="moneyBar"></span></div>
+      </div>
+      <div class="card stat">
+        <div class="label">Осталось телепортов</div>
+        <div class="value" id="teleportsValue">2</div>
+        <div class="meter"><span id="teleportsBar"></span></div>
+      </div>
+    </div>
+
+    <div class="card screen" id="screen"></div>
+  </div>
+
+  <script>
+    const intro = {
+      title: '2026 год. Ваш кофе уже остыл.',
+      body: [
+        'Вы пьёте свой утренний кофе и думаете: «А что, если бы в далеком 2010-м я вложился в биткоины, а не спускал всё на голоса во “ВКонтакте”?» В этой игре можно переиграть прошлое.',
+        'В каждом году вас ждёт выбор. Отвечайте мудро, балансируйте между карьерой и деньгами. Свернёте не туда — жмите на телепорт и возвращайтесь в один из уже пройденных годов. Но машина времени тянет только 2 прыжка за игру.'
+      ],
+      button: 'Го в прошлое'
+    };
+
+    const questions = [
+      {
+        id: 1,
+        year: 2007,
+        title: 'Вы на втором курсе.',
+        text: 'Однокурсник со значками на рюкзаке зовёт прогулять пары, чтобы сидеть на широком подоконнике, пить кофе «3 в 1», грустить под Animal ДжаZ и обсуждать идею «какого-то удобного сайта для своих». А родители гонят на бесплатную стажировку в скучный, но стабильный НИИ. Что делаем?',
+        choices: [
+          {
+            label: 'Выбираю кофе «3 в 1» и великие идеи!',
+            result: 'Однокурсник оказался гением нетворкинга. Вы вместе придумали концепт платформы, где студенты объединяются в сообщества, чтобы находить семинары и тусовки. Сейчас у платформы тысячи юзеров.',
+            career: 30, money: -10
+          },
+          {
+            label: 'Иду в НИИ, как взрослый человек.',
+            result: 'Весь год перекладывали бумажки с 9 до 18. Через год НИИ закрыли на ремонт, который длится до сих пор. Зато вы научились спать с открытыми глазами и получили крошечную премию.',
+            career: -10, money: 15
+          }
+        ]
+      },
+      {
+        id: 2,
+        year: 2010,
+        title: 'Биткоины, суши и сомнительные авантюры.',
+        text: 'Знакомый сисадмин просит занять ему 10 000 рублей на «покупку биткоинов», чтобы заказать важную деталь для сервера на зарубежном форуме. Обещает отдать долг этими же биткоинами.',
+        choices: [
+          {
+            label: 'Забираю битки, план надёжный, как швейцарские часы.',
+            result: 'Вы получили крипту, но знакомый сисадмин записал пароль от кошелька на салфетке, которую случайно постирала его мама. Миллионером вы так и не стали. Зато приобрели стальные нервы и статус гуру кибербезопасности.',
+            career: 25, money: -20
+          },
+          {
+            label: 'Спущу эти 10 тыс. на купонаторе!',
+            result: 'В 2010 году вас с головой затянула купономания. Но проведя полгода за поеданием роллов «Калифорния», вы так и не смогли выйти на пассивный доход. Зато удалось весело провести время и сберечь кровные от сомнительных айти-авантюр.',
+            career: -15, money: 0
+          }
+        ]
+      },
+      {
+        id: 3,
+        year: 2012,
+        title: 'Конец света по календарю майя.',
+        text: 'Люди скупают гречку, спички и соль. А у вас как раз есть свободные полмиллиона рублей. Как спасаемся?',
+        choices: [
+          {
+            label: 'Строю бункер на даче, майя не врут!',
+            result: 'Конца света так и не случилось. Бункер весной затопило грунтовыми водами. Зато вы креативно сдали его в аренду под квесты и отбили затраты уже через пару лет.',
+            career: -10, money: 30
+          },
+          {
+            label: 'Забью на майя, пойду на хакатон для гиков.',
+            result: 'На хакатоне вы знакомитесь с ребятами, с которыми пилите сервис для упрощения работы видеопродакшенов. Через пару лет сервис выстреливает и делает вас богатым.',
+            career: 40, money: 20
+          }
+        ]
+      },
+      {
+        id: 4,
+        year: 2014,
+        title: 'Доллар летит в стратосферу.',
+        text: 'Очереди в магазинах огибают земной шар — все скупают технику и иномарки, чтобы «спасти рубли».',
+        choices: [
+          {
+            label: 'Берём две машины! Потом продадим втридорога!',
+            result: 'Теперь вы — владелец небольшого автопарка. Продать, правда, так ничего и не удалось. Остаётся только с грустью смотреть на машины. Зато с комфортом.',
+            career: -20, money: -30
+          },
+          {
+            label: 'Вложу деньги в образование, мозги не обесценятся.',
+            result: 'Пока все скупали микроволновки, вы прокачивали навыки. Инвестиции в себя — то, что не сгорит в кризис.',
+            career: 50, money: -15
+          }
+        ]
+      },
+      {
+        id: 5,
+        year: 2017,
+        title: 'Мир сходит с ума по спиннерам.',
+        text: 'Знакомый предлагает вложиться в завод по производству элитных светящихся спиннеров.',
+        choices: [
+          {
+            label: 'Спиннеры — навсегда! Строим завод!',
+            result: 'Тренд на спиннеры исчезает быстрее, чем адекватность в родительском чате накануне 1 сентября. У вас на балконе скапливается гора неликвидного пластика.',
+            career: 15, money: -40
+          },
+          {
+            label: 'Да какие спиннеры? У меня от них голова кружится.',
+            result: 'Чтобы побороть раздражение от моды на куски пластика, вы идёте учиться. Через пару лет конвертируете экспертизу в удобный цифровой продукт.',
+            career: 35, money: 40
+          }
+        ]
+      },
+      {
+        id: 6,
+        year: 2020,
+        title: 'Локдаун и бесконечный день сурка.',
+        text: 'Ваша квартира превратилась в филиал офиса, спортзала и пункта выдачи заказов. Хочется взять под контроль этот хаос. Ваш выход?',
+        choices: [
+          {
+            label: 'Внедряю Agile в свой быт!',
+            result: 'Домашний «стартап» прогорел: жители квартиры, особенно кот, саботировали процессы уже на третий день. Зато вы освоили стиль «зум-русалки».',
+            career: 10, money: -15
+          },
+          {
+            label: 'Оптимизирую себя! Завожу канбан-доску.',
+            result: 'Увлекшись метриками собственной жизни, вы осознали, что выстраивать процессы — дико интересно. С таким майндсетом прямая дорога в продакты.',
+            career: 60, money: -10
+          }
+        ]
+      },
+      {
+        id: 7,
+        year: 2021,
+        title: 'Clubhouse захватил мир.',
+        text: 'Все сидят в голосовых комнатах 24/7 и слушают «успешных экспертов по успешному успеху».',
+        choices: [
+          {
+            label: 'Буду слушать миллионеров сутками, впитаю богатство через уши!',
+            result: 'Всё, что удалось впитать — хронический недосып. А ещё посадить батарею на телефоне. От слова «миллион» деньги в кошельке не спавнятся.',
+            career: -20, money: 0
+          },
+          {
+            label: 'Соберу в Clubhouse команду для реального стартапа.',
+            result: 'Используете связи и академическую базу, чтобы запустить продукт. Через год у вас пошли первые крупные B2B-клиенты.',
+            career: 30, money: 40
+          }
+        ]
+      },
+      {
+        id: 8,
+        year: 2025,
+        title: 'Лента соцсетей превратилась в битву экстрасенсов.',
+        text: 'Все вокруг рассчитывают матрицу судьбы, ищут предназначение по натальной карте, берут аскезы на кофе и стоят на гвоздях. Ваш выбор?',
+        choices: [
+          {
+            label: 'Покупаю доску Садху и курс по дыханию.',
+            result: 'Доска для гвоздестояния теперь используется как подставка под фикус, а ретроградный Меркурий упорно отказывается оплачивать ваши счета. Магия не сработала.',
+            career: -40, money: -30
+          },
+          {
+            label: 'Подойду к вопросу системно! Соберу всё в огромную таблицу.',
+            result: 'Сводя в табличку асценденты, фазы Луны и даты рождения, вы ловите инсайт: сбор информации, поиск паттернов и прогнозирование — это же Data Science и аналитика.',
+            career: 45, money: 25
+          }
+        ]
+      }
+    ];
+
+    const endings = [
+      {
+        key: 'genius',
+        title: '🏆 Вы — Гений предвидения',
+        text: '2026 год. Вы — C-level в крутой компании, работаете с Бали, зарплата привязана к твёрдой валюте. Всё потому, что не тапали хомяка, а вовремя инвестировали в навыки, нетворк и структуру мышления.',
+        cta: 'Хочу в Вышку Онлайн'
+      },
+      {
+        key: 'crypto',
+        title: '💰 Вы — Теневой криптобарон',
+        text: '2026 год. У вас пухлый счёт, инвестиционный портфель и нет ипотеки. Научились делать деньги из воздуха, но на профессиональном рынке вас никто не знает, а сложные задачи обходят стороной.',
+        cta: 'Прокачать карьеру'
+      },
+      {
+        key: 'star',
+        title: '🚀 Вы — Звезда без гонорара',
+        text: '2026 год. Ваше резюме — огонь, вас зовут спикером на конфы, а в личку каждый день стучатся эйчары. Только финансовая подушка всё ещё тоньше блинчика.',
+        cta: 'Заработать на скиллах'
+      },
+      {
+        key: 'lost',
+        title: '🫠 Вы — Мастер упущенных возможностей',
+        text: '2026 год. Вы всё ещё на той же должности, что и в 2016-м. Потому что каждый раз выбирали надёжное вместо правильного. Хорошая новость: переписать сценарий никогда не поздно.',
+        cta: 'Переписать сценарий'
+      },
+      {
+        key: 'poor',
+        title: '📉 Вы — Очень занятой бедняк',
+        text: '2026 год. Резюме — огонь, а на карте — ноль. И как бы много ни было труда в вашей жизни, деньги вечно утекают сквозь пальцы.',
+        cta: 'Починить баланс на карте'
+      }
+    ];
+
+    let state = {};
+
+    function resetGame() {
+      state = {
+        career: 0,
+        money: 0,
+        teleports: 2,
+        current: 0,
+        reached: 0,
+        history: [{ career: 0, money: 0, teleports: 2 }],
+        finished: false
+      };
+      renderIntro();
+      updateStats();
+    }
+
+    function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
+
+    function statWidth(v) {
+      const normalized = clamp((v + 100) / 250, 0, 1);
+      return `${normalized * 100}%`;
+    }
+
+    function updateStats() {
+      document.getElementById('careerValue').textContent = state.career;
+      document.getElementById('moneyValue').textContent = state.money;
+      document.getElementById('teleportsValue').textContent = state.teleports;
+      document.getElementById('careerBar').style.width = statWidth(state.career);
+      document.getElementById('moneyBar').style.width = statWidth(state.money);
+      document.getElementById('teleportsBar').style.width = `${(state.teleports / 2) * 100}%`;
+    }
+
+    function setScreen(html) {
+      document.getElementById('screen').innerHTML = html;
+      bindActions();
+      updateStats();
+    }
+
+    function renderIntro() {
+      setScreen(`
+        <div class="eyebrow">Игра-телепорт</div>
+        <h2>${intro.title}</h2>
+        ${intro.body.map(p => `<p>${p}</p>`).join('')}
+        <div class="choices">
+          <button data-action="start" class="good">${intro.button}</button>
+        </div>
+        <div class="footer-note">Файл полностью автономный: открой его в браузере и игра уже работает.</div>
+      `);
+    }
+
+    function renderQuestion(index) {
+      state.current = index;
+      state.reached = Math.max(state.reached, index);
+      const q = questions[index];
+      setScreen(`
+        <div class="eyebrow">Вопрос ${q.id}</div>
+        <div class="tag">${q.year} год</div>
+        <h2>${q.title}</h2>
+        <p>${q.text}</p>
+        <div class="choices">
+          ${q.choices.map((c, i) => `<button data-choice="${i}">${c.label}</button>`).join('')}
+        </div>
+      `);
+    }
+
+    function renderResult(index, choiceIndex) {
+      const q = questions[index];
+      const c = q.choices[choiceIndex];
+      state.career += c.career;
+      state.money += c.money;
+      state.history[index + 1] = { career: state.career, money: state.money, teleports: state.teleports };
+
+      const badState = state.career <= -50 || state.money <= -50;
+      const nextLabel = index === questions.length - 1 ? 'Смотреть концовку' : 'Дальше';
+      setScreen(`
+        <div class="eyebrow">Итог выбора</div>
+        <div class="tag">${q.year} год</div>
+        <h2>${c.label}</h2>
+        <div class="result">
+          <p>${c.result}</p>
+          <div class="delta">
+            <span class="pill ${c.career >= 0 ? 'good' : 'bad'}">Карьера ${c.career >= 0 ? '+' : ''}${c.career}%</span>
+            <span class="pill ${c.money >= 0 ? 'good' : 'bad'}">Деньги ${c.money >= 0 ? '+' : ''}${c.money}%</span>
+          </div>
+        </div>
+        <div class="choices">
+          ${badState ? `<button data-action="teleport-check" class="bad">Система выдала ошибку</button>` : `<button data-action="next" class="good">${nextLabel}</button>`}
+          ${state.teleports > 0 && index > 0 ? `<button data-action="teleport" class="secondary">Использовать телепорт</button>` : ''}
+        </div>
+      `);
+    }
+
+    function renderTeleport(forced = false) {
+      if (state.teleports <= 0) {
+        renderEnding();
+        return;
+      }
+      const msgs = [
+        'Ой, система выдала ошибку. Хорошо, что есть телепорт. Выбирайте, в какой год перенестись, чтобы переиграть свой выбор.',
+        'Упс, взрослая жизнь оказалась с подвохом. Хорошо, что можно сбежать в прошлое. Выбирайте год для перезапуска!',
+        'Кажется, ваша жизнь зависла безнадёжнее, чем интернет по карточкам в нулевых. Срочно нужна перезагрузка!'
+      ];
+      const years = questions.slice(0, state.reached + 1).map((q, i) => ({ year: q.year, index: i }));
+      setScreen(`
+        <div class="eyebrow">Телепорт</div>
+        <h2>Машина времени готова к прыжку</h2>
+        <p>${msgs[Math.floor(Math.random() * msgs.length)]}</p>
+        <p class="muted small">После прыжка показатели откатятся к состоянию до выбранного года. Это уже полноценный rewind, а не просто переход назад.</p>
+        <div class="year-grid">
+          ${years.map(y => `<button data-jump="${y.index}" class="secondary">${y.year}</button>`).join('')}
+        </div>
+        <div class="footer-note">Осталось телепортов: ${state.teleports}</div>
+      `);
+      state.pendingForcedTeleport = forced;
+    }
+
+    function jumpTo(index) {
+      state.teleports -= 1;
+      const snapshot = state.history[index] || { career: 0, money: 0, teleports: state.teleports };
+      state.career = snapshot.career;
+      state.money = snapshot.money;
+      state.history = state.history.slice(0, index + 1);
+      state.current = index;
+      state.reached = index;
+      renderQuestion(index);
+    }
+
+    function renderEnding() {
+      state.finished = true;
+      let ending;
+      if (state.career >= 100 && state.money >= 100) ending = endings[0];
+      else if (state.money <= 0) ending = endings[4];
+      else if (state.career <= 0) ending = endings[3];
+      else if (state.money > state.career) ending = endings[1];
+      else ending = endings[2];
+
+      setScreen(`
+        <div class="eyebrow">Концовка</div>
+        <h2>${ending.title}</h2>
+        <p>${ending.text}</p>
+        <div class="result">
+          <p><strong>Финальный баланс:</strong> Карьера ${state.career}, Деньги ${state.money}</p>
+        </div>
+        <div class="choices">
+          <button data-action="restart" class="good">Играть заново</button>
+          <button data-action="download" class="secondary">Скачать этот HTML ещё раз</button>
+        </div>
+      `);
+    }
+
+    function nextStep() {
+      if (state.current >= questions.length - 1) renderEnding();
+      else renderQuestion(state.current + 1);
+    }
+
+    function bindActions() {
+      document.querySelectorAll('[data-action="start"]').forEach(btn => btn.onclick = () => renderQuestion(0));
+      document.querySelectorAll('[data-choice]').forEach(btn => btn.onclick = () => renderResult(state.current, Number(btn.dataset.choice)));
+      document.querySelectorAll('[data-action="next"]').forEach(btn => btn.onclick = () => nextStep());
+      document.querySelectorAll('[data-action="teleport"]').forEach(btn => btn.onclick = () => renderTeleport(false));
+      document.querySelectorAll('[data-action="teleport-check"]').forEach(btn => btn.onclick = () => renderTeleport(true));
+      document.querySelectorAll('[data-jump]').forEach(btn => btn.onclick = () => jumpTo(Number(btn.dataset.jump)));
+      document.querySelectorAll('[data-action="restart"]').forEach(btn => btn.onclick = () => resetGame());
+      document.querySelectorAll('[data-action="download"]').forEach(btn => btn.onclick = () => {
+        const a = document.createElement('a');
+        a.href = window.location.href;
+        a.download = 'nazad_v_budushchee_game.html';
+        a.click();
+      });
+    }
+
+    resetGame();
+  </script>
+</body>
+</html>
